@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: ats
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - crud_network
+
+  minio:
+    image: minio/minio:RELEASE.2022-10-29T06-21-33Z
+    container_name: minio
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    networks:
+      - crud_network
+
+  api:
+    build: ./api
+    container_name: api
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_USER=admin
+      - DB_PASS=admin123
+      - DB_NAME=ats
+      - MINIO_ENDPOINT=192.168.43.131
+      - MINIO_PORT=9000
+      - MINIO_USE_SSL=false
+      - MINIO_EXTERNAL_ENDPOINT=http://192.168.43.131:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=password123
+    depends_on:
+      - postgres
+      - minio
+    networks:
+      - crud_network
+
+  backend:
+    build: ./backend
+    container_name: backend
+    ports:
+      - "5000:5000"
+    networks:
+      - crud_network
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "3000:80"
+    networks:
+      - crud_network
+
+networks:
+  crud_network:
+    driver: bridge
+
+volumes:
+  pgdata:
+  miniodata:

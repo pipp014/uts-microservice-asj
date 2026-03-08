@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Microservice ASJ</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input, button { display: block; width: 100%; margin: 10px 0; padding: 10px; box-sizing: border-box; }
+        .user-card { border: 1px solid #ddd; padding: 15px; margin-top: 15px; border-radius: 5px; text-align: center; }
+        .user-card img { width: 100%; max-width: 500px; height: 300px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; border: 2px solid #ddd; }
+        .actions { display: flex; gap: 10px; justify-content: center; }
+        .actions button { width: 48%; cursor: pointer; color: white; border: none; border-radius: 4px; }
+        .btn-edit { background-color: #ffc107; }
+        .btn-delete { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 id="formTitle">Tambah User</h2>
+        <form id="userForm">
+            <input type="hidden" id="userId">
+            <input type="text" id="name" placeholder="Name" required>
+            <input type="email" id="email" placeholder="Email" required>
+            <p style="font-size: 12px; color: gray; margin: 0;">Pilih foto baru jika ingin mengganti:</p>
+            <input type="file" id="photo" accept="image/*">
+            <button type="submit" id="submitBtn" style="background: #4CAF50; color: white; border: none;">Save</button>
+        </form>
+
+        <h2>Daftar Pengguna</h2>
+        <div id="userList"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://192.168.43.131:8080/users';
+
+        async function fetchUsers() {
+            const res = await fetch(API_URL);
+            const users = await res.json();
+            const list = document.getElementById('userList');
+            list.innerHTML = '';
+            users.forEach(user => {
+                list.innerHTML += `
+                    <div class="user-card">
+                        <img src="${user.photo}" alt="Photo">
+                        <h3>${user.name}</h3>
+                        <p>${user.email}</p>
+                        <div class="actions">
+                            <button class="btn-edit" onclick="prepareEdit(${user.id}, '${user.name}', '${user.email}')">Edit</button>
+                            <button class="btn-delete" onclick="deleteUser(${user.id})">Delete</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('userId').value;
+            const formData = new FormData();
+            formData.append('name', document.getElementById('name').value);
+            formData.append('email', document.getElementById('email').value);
+            const photoFile = document.getElementById('photo').files[0];
+            if (photoFile) formData.append('photo', photoFile);
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            await fetch(url, { method, body: formData });
+            resetForm();
+            fetchUsers();
+        });
+
+        function prepareEdit(id, name, email) {
+            document.getElementById('userId').value = id;
+            document.getElementById('name').value = name;
+            document.getElementById('email').value = email;
+            document.getElementById('formTitle').innerText = "Edit User";
+            document.getElementById('submitBtn').innerText = "Update Data";
+            document.getElementById('submitBtn').style.background = "#007bff";
+            window.scrollTo(0, 0);
+        }
+
+        async function deleteUser(id) {
+            if (confirm('Hapus user ini?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                fetchUsers();
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('userId').value = '';
+            document.getElementById('userForm').reset();
+            document.getElementById('formTitle').innerText = "Tambah User";
+            document.getElementById('submitBtn').innerText = "Save";
+            document.getElementById('submitBtn').style.background = "#4CAF50";
+        }
+
+        fetchUsers();
+    </script>
+</body>
+</html>
